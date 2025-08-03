@@ -61,23 +61,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const workspaceId = req.query.workspaceId as string;
       const agents = await storage.getUserAgents(userId, workspaceId);
       res.json(agents);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to fetch agents" });
+    } catch (error: any) {
+      console.error('Agent fetch error:', error);
+      res.status(500).json({ message: "Failed to fetch agents", error: error.message });
     }
   });
 
   app.post('/api/agents', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      console.log('Creating agent with data:', req.body);
+      
       const validatedData = insertAgentSchema.parse({
         ...req.body,
         creatorId: userId,
       });
       
+      console.log('Validated agent data:', validatedData);
       const agent = await storage.createAgent(validatedData);
+      console.log('Agent created successfully:', agent);
       res.json(agent);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to create agent" });
+    } catch (error: any) {
+      console.error('Agent creation error:', error);
+      res.status(500).json({ message: "Failed to create agent", error: error.message });
     }
   });
 
@@ -158,23 +164,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const workspaceId = req.query.workspaceId as string;
       const assistants = await storage.getUserAssistants(userId, workspaceId);
       res.json(assistants);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to fetch assistants" });
+    } catch (error: any) {
+      console.error('Assistant fetch error:', error);
+      res.status(500).json({ message: "Failed to fetch assistants", error: error.message });
     }
   });
 
   app.post('/api/assistants', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      console.log('Creating assistant with data:', req.body);
+      
       const validatedData = insertAssistantSchema.parse({
         ...req.body,
         creatorId: userId,
       });
       
+      console.log('Validated assistant data:', validatedData);
       const assistant = await storage.createAssistant(validatedData);
+      console.log('Assistant created successfully:', assistant);
       res.json(assistant);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to create assistant" });
+    } catch (error: any) {
+      console.error('Assistant creation error:', error);
+      res.status(500).json({ message: "Failed to create assistant", error: error.message });
     }
   });
 

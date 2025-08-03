@@ -53,7 +53,7 @@ export default function CopilotDialog({
   const { user } = useAuth();
   const { toast } = useToast();
 
-  const { data: workspaces } = useQuery({
+  const { data: workspaces = [] } = useQuery({
     queryKey: ['/api/workspaces'],
     enabled: !!user,
   });
@@ -68,7 +68,7 @@ export default function CopilotDialog({
 
   const generateMutation = useMutation({
     mutationFn: async (data: CopilotFormData) => {
-      const workspaceNames = workspaces?.map((w: any) => w.name) || [];
+      const workspaceNames = (workspaces as any[])?.map((w: any) => w.name) || [];
       const endpoint = data.type === "assistant" 
         ? "/api/copilot/generate-assistant"
         : "/api/copilot/generate-agent";
@@ -99,6 +99,13 @@ export default function CopilotDialog({
     mutationFn: async () => {
       if (!suggestion) return;
       
+      // Get the first available workspace, or use a default workspace ID if none exist
+      const defaultWorkspaceId = (workspaces as any[])?.length > 0 ? (workspaces as any[])[0].id : null;
+      
+      if (!defaultWorkspaceId) {
+        throw new Error("No workspace available. Please create a workspace first.");
+      }
+      
       const endpoint = suggestion.type === "assistant" || defaultType === "assistant"
         ? "/api/assistants"
         : "/api/agents";
@@ -107,17 +114,23 @@ export default function CopilotDialog({
         ? {
             name: suggestion.name,
             description: suggestion.description,
-            systemPrompt: suggestion.systemPrompt,
+            systemPrompt: suggestion.systemPrompt || "",
             intents: suggestion.intents || [],
             dynamicComponents: suggestion.dynamicComponents || {},
             tags: suggestion.tags || [],
+            workspaceId: defaultWorkspaceId,
           }
         : {
             name: suggestion.name,
             description: suggestion.description,
-            config: suggestion.flowConfig || suggestion.promptConfig || {},
+            flowConfig: suggestion.flowConfig || {},
+            promptConfig: suggestion.promptConfig || {},
+            toolsConfig: {},
+            memoryConfig: {},
+            inputVariables: {},
+            outputVariables: {},
             tags: suggestion.tags || [],
-            type: suggestion.type || "flow",
+            workspaceId: defaultWorkspaceId,
           };
 
       const response = await apiRequest("POST", endpoint, payload);
