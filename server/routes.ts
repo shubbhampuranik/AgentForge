@@ -1,0 +1,497 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { openaiService } from "./services/openai";
+import { insertAgentSchema, insertAssistantSchema, insertMarketplaceItemSchema, insertTemplateSchema } from "@shared/schema";
+import { randomUUID } from "crypto";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Workspace routes
+  app.get('/api/workspaces', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const workspaces = await storage.getUserWorkspaces(userId);
+      res.json(workspaces);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch workspaces" });
+    }
+  });
+
+  app.post('/api/workspaces', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const workspace = await storage.createWorkspace({
+        ...req.body,
+        ownerId: userId,
+      });
+      res.json(workspace);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create workspace" });
+    }
+  });
+
+  // Agent routes
+  app.get('/api/agents', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const workspaceId = req.query.workspaceId as string;
+      const agents = await storage.getUserAgents(userId, workspaceId);
+      res.json(agents);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch agents" });
+    }
+  });
+
+  app.post('/api/agents', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertAgentSchema.parse({
+        ...req.body,
+        creatorId: userId,
+      });
+      
+      const agent = await storage.createAgent(validatedData);
+      res.json(agent);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create agent" });
+    }
+  });
+
+  app.get('/api/agents/:id', isAuthenticated, async (req, res) => {
+    try {
+      const agent = await storage.getAgent(req.params.id);
+      if (!agent) {
+        return res.status(404).json({ message: "Agent not found" });
+      }
+      res.json(agent);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch agent" });
+    }
+  });
+
+  app.put('/api/agents/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const agent = await storage.getAgent(req.params.id);
+      
+      if (!agent || agent.creatorId !== userId) {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+
+      const updated = await storage.updateAgent(req.params.id, req.body);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update agent" });
+    }
+  });
+
+  app.delete('/api/agents/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const agent = await storage.getAgent(req.params.id);
+      
+      if (!agent || agent.creatorId !== userId) {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+
+      await storage.deleteAgent(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete agent" });
+    }
+  });
+
+  // Agent execution
+  app.post('/api/agents/:id/execute', async (req, res) => {
+    try {
+      const agent = await storage.getAgent(req.params.id);
+      if (!agent || agent.status !== 'published') {
+        return res.status(404).json({ message: "Agent not found or not published" });
+      }
+
+      const result = await openaiService.executeAgent(agent.flowConfig as any, req.body);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ message: "Agent execution failed: " + error.message });
+    }
+  });
+
+  // Text-to-Agent generation
+  app.post('/api/agents/generate-from-text', isAuthenticated, async (req, res) => {
+    try {
+      const { description } = req.body;
+      const flowConfig = await openaiService.generateAgentFromText(description);
+      res.json({ flowConfig });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to generate agent: " + error.message });
+    }
+  });
+
+  // Assistant routes
+  app.get('/api/assistants', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const workspaceId = req.query.workspaceId as string;
+      const assistants = await storage.getUserAssistants(userId, workspaceId);
+      res.json(assistants);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch assistants" });
+    }
+  });
+
+  app.post('/api/assistants', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertAssistantSchema.parse({
+        ...req.body,
+        creatorId: userId,
+      });
+      
+      const assistant = await storage.createAssistant(validatedData);
+      res.json(assistant);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create assistant" });
+    }
+  });
+
+  app.get('/api/assistants/:id', isAuthenticated, async (req, res) => {
+    try {
+      const assistant = await storage.getAssistant(req.params.id);
+      if (!assistant) {
+        return res.status(404).json({ message: "Assistant not found" });
+      }
+      res.json(assistant);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch assistant" });
+    }
+  });
+
+  app.put('/api/assistants/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const assistant = await storage.getAssistant(req.params.id);
+      
+      if (!assistant || assistant.creatorId !== userId) {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+
+      const updated = await storage.updateAssistant(req.params.id, req.body);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update assistant" });
+    }
+  });
+
+  // Assistant conversation
+  app.post('/api/assistants/:id/chat', async (req, res) => {
+    try {
+      const assistant = await storage.getAssistant(req.params.id);
+      if (!assistant || assistant.status !== 'published') {
+        return res.status(404).json({ message: "Assistant not found or not published" });
+      }
+
+      const { message, conversationHistory } = req.body;
+      const config = {
+        systemPrompt: assistant.systemPrompt || "You are a helpful AI assistant.",
+        intents: assistant.intents || [],
+        dynamicComponents: assistant.dynamicComponents || {},
+      };
+
+      const result = await openaiService.processAssistantMessage(config, message, conversationHistory);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ message: "Assistant chat failed: " + error.message });
+    }
+  });
+
+  // Assistant generation from text
+  app.post('/api/assistants/generate-from-text', isAuthenticated, async (req, res) => {
+    try {
+      const { description } = req.body;
+      const config = await openaiService.generateAssistantFromText(description);
+      res.json(config);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to generate assistant: " + error.message });
+    }
+  });
+
+  // Marketplace routes
+  app.get('/api/marketplace', async (req, res) => {
+    try {
+      const filters = {
+        category: req.query.category as string,
+        type: req.query.type as string,
+        search: req.query.search as string,
+      };
+      const items = await storage.getMarketplaceItems(filters);
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch marketplace items" });
+    }
+  });
+
+  app.post('/api/marketplace', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertMarketplaceItemSchema.parse({
+        ...req.body,
+        creatorId: userId,
+      });
+      
+      const item = await storage.createMarketplaceItem(validatedData);
+      res.json(item);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create marketplace item" });
+    }
+  });
+
+  app.get('/api/marketplace/:id', async (req, res) => {
+    try {
+      const item = await storage.getMarketplaceItem(req.params.id);
+      if (!item) {
+        return res.status(404).json({ message: "Marketplace item not found" });
+      }
+      res.json(item);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch marketplace item" });
+    }
+  });
+
+  // Purchase routes
+  app.post('/api/marketplace/:id/purchase', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const item = await storage.getMarketplaceItem(req.params.id);
+      
+      if (!item) {
+        return res.status(404).json({ message: "Item not found" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      // Check if user has enough tokens
+      if (item.tokenCost && user.tokenBalance < item.tokenCost) {
+        return res.status(400).json({ message: "Insufficient token balance" });
+      }
+
+      // Create purchase
+      const purchase = await storage.createPurchase({
+        buyerId: userId,
+        marketplaceItemId: item.id,
+        price: item.price,
+        tokensCost: item.tokenCost || 0,
+        paymentMethod: item.tokenCost ? 'tokens' : 'stripe',
+        transactionId: randomUUID(),
+      });
+
+      // Deduct tokens if applicable
+      if (item.tokenCost) {
+        await storage.updateUserTokenBalance(userId, -item.tokenCost);
+        
+        // Create token transaction
+        await storage.createTokenTransaction({
+          userId,
+          amount: -item.tokenCost,
+          type: 'usage',
+          description: `Purchase: ${item.name}`,
+          relatedId: purchase.id,
+          balanceAfter: user.tokenBalance - item.tokenCost,
+        });
+      }
+
+      res.json({ success: true, purchase });
+    } catch (error) {
+      res.status(500).json({ message: "Purchase failed: " + error.message });
+    }
+  });
+
+  // Template routes
+  app.get('/api/templates', async (req, res) => {
+    try {
+      const category = req.query.category as string;
+      const templates = await storage.getTemplates(category);
+      res.json(templates);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch templates" });
+    }
+  });
+
+  app.post('/api/templates', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertTemplateSchema.parse({
+        ...req.body,
+        creatorId: userId,
+      });
+      
+      const template = await storage.createTemplate(validatedData);
+      res.json(template);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create template" });
+    }
+  });
+
+  app.post('/api/templates/:id/use', isAuthenticated, async (req, res) => {
+    try {
+      const template = await storage.getTemplate(req.params.id);
+      if (!template) {
+        return res.status(404).json({ message: "Template not found" });
+      }
+
+      await storage.updateTemplateUsageCount(req.params.id);
+      res.json({ success: true, config: template.config });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to use template" });
+    }
+  });
+
+  // Token routes
+  app.get('/api/tokens/transactions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const transactions = await storage.getUserTokenTransactions(userId);
+      res.json(transactions);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch token transactions" });
+    }
+  });
+
+  app.post('/api/tokens/purchase', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { amount, paymentMethod } = req.body;
+
+      // In a real implementation, you'd integrate with Stripe here
+      const user = await storage.updateUserTokenBalance(userId, amount);
+      
+      await storage.createTokenTransaction({
+        userId,
+        amount,
+        type: 'purchase',
+        description: `Purchased ${amount} tokens`,
+        relatedId: randomUUID(),
+        balanceAfter: user.tokenBalance,
+      });
+
+      res.json({ success: true, newBalance: user.tokenBalance });
+    } catch (error) {
+      res.status(500).json({ message: "Token purchase failed" });
+    }
+  });
+
+  // Analytics routes
+  app.get('/api/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const itemId = req.query.itemId as string;
+      const analytics = await storage.getUserAnalytics(userId, itemId);
+      res.json(analytics);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch analytics" });
+    }
+  });
+
+  // Deployment routes
+  app.get('/api/deployments', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const deployments = await storage.getUserDeployments(userId);
+      res.json(deployments);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch deployments" });
+    }
+  });
+
+  app.post('/api/deployments', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const deployment = await storage.createDeployment({
+        ...req.body,
+        ownerId: userId,
+        apiKey: randomUUID(),
+      });
+      res.json(deployment);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create deployment" });
+    }
+  });
+
+  // Admin routes
+  app.get('/api/admin/users', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.get('/api/admin/marketplace/pending', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const items = await storage.getPendingMarketplaceItems();
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch pending items" });
+    }
+  });
+
+  app.put('/api/admin/marketplace/:id/approve', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const item = await storage.updateMarketplaceItem(req.params.id, { isApproved: true });
+      res.json(item);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to approve item" });
+    }
+  });
+
+  app.get('/api/admin/revenue', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const totalRevenue = await storage.getTotalRevenue();
+      res.json({ totalRevenue });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch revenue" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
