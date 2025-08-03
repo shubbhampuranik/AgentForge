@@ -26,23 +26,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/workspaces', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      console.log('Fetching workspaces for user:', userId);
       const workspaces = await storage.getUserWorkspaces(userId);
+      console.log('Found workspaces:', workspaces);
       res.json(workspaces);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to fetch workspaces" });
+    } catch (error: any) {
+      console.error('Workspace fetch error:', error);
+      res.status(500).json({ message: "Failed to fetch workspaces", error: error.message });
     }
   });
 
   app.post('/api/workspaces', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      console.log('Creating workspace:', req.body, 'for user:', userId);
+      
       const workspace = await storage.createWorkspace({
         ...req.body,
         ownerId: userId,
       });
+      
+      console.log('Workspace created:', workspace);
       res.json(workspace);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to create workspace" });
+    } catch (error: any) {
+      console.error('Workspace creation error:', error);
+      res.status(500).json({ message: "Failed to create workspace", error: error.message });
     }
   });
 
