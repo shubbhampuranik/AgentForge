@@ -14,12 +14,14 @@ import {
   Users, 
   Shield, 
   DollarSign,
-  MoreHorizontal
+  MoreHorizontal,
+  Building2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const mainNavItems = [
   { href: "/", icon: Home, label: "Dashboard" },
+  { href: "/workspaces", icon: Building2, label: "Workspaces" },
   { href: "/agents", icon: Bot, label: "AI Agents" },
   { href: "/assistants", icon: MessageSquare, label: "Assistants" },
   { href: "/marketplace", icon: Store, label: "Marketplace" },
@@ -69,10 +71,10 @@ export default function Sidebar() {
             {mainNavItems.map((item) => (
               <li key={item.href}>
                 <Link href={item.href}>
-                  <a className={cn("nav-item", isActive(item.href) && "active")}>
+                  <span className={cn("nav-item", isActive(item.href) && "active")}>
                     <item.icon className="h-4 w-4" />
                     <span>{item.label}</span>
-                  </a>
+                  </span>
                 </Link>
               </li>
             ))}
@@ -85,10 +87,10 @@ export default function Sidebar() {
             {accountNavItems.map((item) => (
               <li key={item.href}>
                 <Link href={item.href}>
-                  <a className={cn("nav-item", isActive(item.href) && "active")}>
+                  <span className={cn("nav-item", isActive(item.href) && "active")}>
                     <item.icon className="h-4 w-4" />
                     <span>{item.label}</span>
-                  </a>
+                  </span>
                 </Link>
               </li>
             ))}
@@ -102,10 +104,10 @@ export default function Sidebar() {
               {adminNavItems.map((item) => (
                 <li key={item.href}>
                   <Link href={item.href}>
-                    <a className={cn("nav-item", isActive(item.href) && "active")}>
+                    <span className={cn("nav-item", isActive(item.href) && "active")}>
                       <item.icon className="h-4 w-4" />
                       <span>{item.label}</span>
-                    </a>
+                    </span>
                   </Link>
                 </li>
               ))}

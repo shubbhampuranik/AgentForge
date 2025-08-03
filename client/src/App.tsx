@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
+import Workspaces from "@/pages/workspaces";
 import Agents from "@/pages/agents";
 import Assistants from "@/pages/assistants";
 import Marketplace from "@/pages/marketplace";
@@ -30,6 +31,7 @@ function Router() {
       ) : (
         <>
           <Route path="/" component={Dashboard} />
+          <Route path="/workspaces" component={Workspaces} />
           <Route path="/agents" component={Agents} />
           <Route path="/agents/builder" component={AgentBuilder} />
           <Route path="/agents/builder/:id" component={AgentBuilder} />

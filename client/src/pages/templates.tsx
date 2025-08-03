@@ -26,7 +26,7 @@ export default function Templates() {
     queryKey: ['/api/templates', categoryFilter === 'all' ? undefined : categoryFilter],
   });
 
-  const useMutation = useMutation({
+  const useTemplateMutation = useMutation({
     mutationFn: async (templateId: string) => {
       const response = await apiRequest("POST", `/api/templates/${templateId}/use`);
       return response.json();
@@ -233,12 +233,12 @@ export default function Templates() {
                       </div>
                       
                       <Button
-                        onClick={() => useMutation.mutate(template.id)}
-                        disabled={useMutation.isPending}
+                        onClick={() => useTemplateMutation.mutate(template.id)}
+                        disabled={useTemplateMutation.isPending}
                         size="sm"
                       >
                         <Copy className="h-4 w-4 mr-2" />
-                        {useMutation.isPending ? "Using..." : "Use Template"}
+                        {useTemplateMutation.isPending ? "Using..." : "Use Template"}
                       </Button>
                     </div>
                   </CardContent>

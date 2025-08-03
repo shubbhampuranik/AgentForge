@@ -1,6 +1,7 @@
 import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bot, MessageSquare, Ungroup, Store } from "lucide-react";
+import { Bot, MessageSquare, Ungroup, Store, Building2 } from "lucide-react";
+import CreateWorkspaceDialog from "@/components/workspace/create-workspace-dialog";
 
 const actions = [
   {
@@ -43,7 +44,17 @@ export default function QuickActions() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Quick Actions</CardTitle>
+        <CardTitle className="flex items-center justify-between">
+          Quick Actions
+          <CreateWorkspaceDialog 
+            trigger={
+              <button className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                <Building2 className="h-4 w-4" />
+                New Workspace
+              </button>
+            }
+          />
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
