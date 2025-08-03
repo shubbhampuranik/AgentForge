@@ -523,8 +523,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const itemId = req.query.itemId as string;
       const analytics = await storage.getUserAnalytics(userId, itemId);
       res.json(analytics);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to fetch analytics" });
+    } catch (error: any) {
+      res.status(500).json({ message: "Failed to fetch analytics", error: error.message });
+    }
+  });
+
+  // AI Co-pilot routes
+  app.post('/api/copilot/generate-agent', isAuthenticated, async (req: any, res) => {
+    try {
+      const { copilotService } = await import('./services/copilot');
+      const { description, workspaces } = req.body;
+      const suggestion = await copilotService.generateAgentFromDescription(description, workspaces);
+      res.json(suggestion);
+    } catch (error: any) {
+      console.error('Agent generation error:', error);
+      res.status(500).json({ message: "Failed to generate agent", error: error.message });
+    }
+  });
+
+  app.post('/api/copilot/generate-assistant', isAuthenticated, async (req: any, res) => {
+    try {
+      const { copilotService } = await import('./services/copilot');
+      const { description, workspaces } = req.body;
+      const suggestion = await copilotService.generateAssistantFromDescription(description, workspaces);
+      res.json(suggestion);
+    } catch (error: any) {
+      console.error('Assistant generation error:', error);
+      res.status(500).json({ message: "Failed to generate assistant", error: error.message });
+    }
+  });
+
+  app.post('/api/copilot/improve', isAuthenticated, async (req: any, res) => {
+    try {
+      const { copilotService } = await import('./services/copilot');
+      const { config, feedback, type } = req.body;
+      const improvedConfig = await copilotService.improveAgentFromFeedback(config, feedback, type);
+      res.json(improvedConfig);
+    } catch (error: any) {
+      console.error('Config improvement error:', error);
+      res.status(500).json({ message: "Failed to improve configuration", error: error.message });
+    }
+  });
+
+  app.post('/api/copilot/optimize', isAuthenticated, async (req: any, res) => {
+    try {
+      const { copilotService } = await import('./services/copilot');
+      const { config, type } = req.body;
+      const suggestions = await copilotService.suggestOptimizations(config, type);
+      res.json({ suggestions });
+    } catch (error: any) {
+      console.error('Optimization suggestions error:', error);
+      res.status(500).json({ message: "Failed to generate optimization suggestions", error: error.message });
     }
   });
 

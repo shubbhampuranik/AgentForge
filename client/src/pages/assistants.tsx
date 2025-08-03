@@ -12,8 +12,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Plus, MessageSquare, MoreVertical, Edit, Trash2, Share, Settings, ExternalLink } from "lucide-react";
+import { Plus, MessageSquare, MoreVertical, Edit, Trash2, Share, Settings, ExternalLink, Store, Wand2 } from "lucide-react";
 import type { Assistant } from "@shared/schema";
+import PublishDialog from "@/components/marketplace/publish-dialog";
+import CopilotDialog from "@/components/copilot/copilot-dialog";
 
 export default function Assistants() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -117,12 +119,30 @@ export default function Assistants() {
           title="AI Assistants"
           subtitle="Create and manage your conversational AI assistants"
           action={
-            <Link href="/assistants/builder">
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Create Assistant
-              </Button>
-            </Link>
+            <div className="flex gap-3">
+              <CopilotDialog 
+                defaultType="assistant"
+                trigger={
+                  <Button variant="outline">
+                    <Wand2 className="h-4 w-4 mr-2" />
+                    AI Co-pilot
+                  </Button>
+                }
+                onSuggestionAccept={(assistant) => {
+                  queryClient.invalidateQueries({ queryKey: ['/api/assistants'] });
+                  toast({
+                    title: "Assistant Created",
+                    description: `${assistant.name} has been created successfully`,
+                  });
+                }}
+              />
+              <Link href="/assistants/builder">
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Assistant
+                </Button>
+              </Link>
+            </div>
           }
         />
         
@@ -150,12 +170,30 @@ export default function Assistants() {
               <MessageSquare className="h-16 w-16 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-gray-900 mb-2">No assistants yet</h3>
               <p className="text-gray-500 mb-6">Create your first AI assistant to get started</p>
-              <Link href="/assistants/builder">
-                <Button>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Your First Assistant
-                </Button>
-              </Link>
+              <div className="flex gap-3 justify-center">
+                <CopilotDialog 
+                  defaultType="assistant"
+                  trigger={
+                    <Button variant="outline">
+                      <Wand2 className="h-4 w-4 mr-2" />
+                      Generate with AI
+                    </Button>
+                  }
+                  onSuggestionAccept={(assistant) => {
+                    queryClient.invalidateQueries({ queryKey: ['/api/assistants'] });
+                    toast({
+                      title: "Assistant Created",  
+                      description: `${assistant.name} has been created successfully`,
+                    });
+                  }}
+                />
+                <Link href="/assistants/builder">
+                  <Button>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Your First Assistant
+                  </Button>
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
