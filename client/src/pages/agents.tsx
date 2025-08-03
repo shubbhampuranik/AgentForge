@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Plus, Bot, MoreVertical, Edit, Trash2, Share, Settings, Store, Wand2 } from "lucide-react";
+import { Plus, Bot, MoreVertical, Edit, Trash2, Share, Settings, Store, Wand2, Eye } from "lucide-react";
 import type { Agent } from "@shared/schema";
 import PublishDialog from "@/components/marketplace/publish-dialog";
 import CopilotDialog from "@/components/copilot/copilot-dialog";
@@ -215,9 +215,15 @@ export default function Agents() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem asChild>
+                            <Link href={`/agents/${agent.id}`}>
+                              <Eye className="h-4 w-4 mr-2" />
+                              View Flow
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild>
                             <Link href={`/agents/builder/${agent.id}`}>
                               <Edit className="h-4 w-4 mr-2" />
-                              Edit
+                              Edit Config
                             </Link>
                           </DropdownMenuItem>
                           <DropdownMenuItem 

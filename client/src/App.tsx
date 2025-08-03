@@ -14,6 +14,7 @@ import Marketplace from "@/pages/marketplace";
 import Templates from "@/pages/templates";
 import AgentBuilder from "@/pages/agent-builder";
 import AssistantBuilder from "@/pages/assistant-builder";
+import FlowBuilder from "@/components/agent/flow-builder";
 import Tokens from "@/pages/tokens";
 import Analytics from "@/pages/analytics";
 import Settings from "@/pages/settings";
@@ -35,6 +36,7 @@ function Router() {
           <Route path="/agents" component={Agents} />
           <Route path="/agents/builder" component={AgentBuilder} />
           <Route path="/agents/builder/:id" component={AgentBuilder} />
+          <Route path="/agents/:id" component={FlowBuilder} />
           <Route path="/assistants" component={Assistants} />
           <Route path="/assistants/builder" component={AssistantBuilder} />
           <Route path="/assistants/builder/:id" component={AssistantBuilder} />

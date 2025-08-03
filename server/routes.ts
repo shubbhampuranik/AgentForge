@@ -126,8 +126,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       await storage.deleteAgent(req.params.id);
       res.json({ success: true });
-    } catch (error) {
-      res.status(500).json({ message: "Failed to delete agent" });
+    } catch (error: any) {
+      console.error('Agent delete error:', error);
+      res.status(500).json({ message: "Failed to delete agent", error: error.message });
+    }
+  });
+
+  // Agent execution endpoint
+  app.post('/api/agents/:id/run', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const agent = await storage.getAgent(req.params.id);
+      
+      if (!agent) {
+        return res.status(404).json({ message: "Agent not found" });
+      }
+
+      // For demo purposes, simulate agent execution
+      const { input } = req.body;
+      
+      let output;
+      if (agent.promptConfig?.systemPrompt) {
+        // Execute prompt-based agent
+        output = {
+          type: 'text',
+          content: `Agent "${agent.name}" processed your input: "${input.message || 'test input'}". This is a simulated response based on the system prompt: ${agent.promptConfig.systemPrompt.substring(0, 100)}...`,
+          timestamp: new Date().toISOString(),
+        };
+      } else if (agent.flowConfig?.nodes) {
+        // Execute flow-based agent
+        output = {
+          type: 'flow_result',
+          steps: agent.flowConfig.nodes.map((node: any) => ({
+            nodeId: node.id,
+            type: node.type,
+            result: `Processed by ${node.data.label}`,
+          })),
+          finalOutput: 'Flow execution completed successfully',
+          timestamp: new Date().toISOString(),
+        };
+      } else {
+        output = {
+          type: 'error',
+          content: 'Agent configuration is incomplete',
+          timestamp: new Date().toISOString(),
+        };
+      }
+
+      res.json({ 
+        success: true, 
+        output,
+        executionId: `exec_${Date.now()}`,
+        agentId: agent.id,
+      });
+    } catch (error: any) {
+      console.error('Agent execution error:', error);
+      res.status(500).json({ message: "Failed to execute agent", error: error.message });
     }
   });
 
