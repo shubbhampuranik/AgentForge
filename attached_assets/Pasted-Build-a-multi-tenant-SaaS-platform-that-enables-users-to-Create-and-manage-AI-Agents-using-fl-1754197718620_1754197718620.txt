@@ -1,0 +1,132 @@
+Build a multi-tenant SaaS platform that enables users to:
+
+- Create and manage AI Agents (using flows, tool integrations, or prompt-based configurations).
+
+- Build and publish Assistants (using GPT-based conversational capabilities and dynamic components).
+
+ -Sell their creations in a Marketplace (subscription or token-based).
+
+🔧 Core Requirements:
+🏗️ Platform Modules:
+- User Management (Multi-tenant):
+
+- Roles: Admin, Creator, Buyer
+
+- Workspace isolation per tenant
+
+- Authentication (email/password + optional OAuth)
+
+- Subscription plans (Free, Pro, Enterprise)
+
+Agent Builder Module:
+
+- Visual flow builder using drag & drop nodes (integrate open-source options like Flowise or Langflow) . This should also be text to Agent builder 
+
+Each node supports:
+
+- LLM call (with prompt config)
+
+- Tool call (API trigger, DB lookup, webhook, etc.)
+
+- Conditional branching
+
+- Memory component (conversation context, vector store)
+
+- Publish agent as public/private
+
+- Add input/output variables and deployable endpoints
+
+Assistant Builder Module:
+
+- Supports GPT-style assistants configured via:
+
+- System prompt
+
+- Predefined intents + responses
+
+- Dynamic components like buttons, carousels, rich cards
+
+Triggering channels:
+
+- Web widget
+
+- Dedicated URL for the assistant that can be shared publicly like chatgpt  if the creator want to to so 
+
+- Knowledge base linking (PDF, Website crawl, custom input)
+
+Marketplace Module:
+
+- Agents and Assistants can be published with:
+
+- Name, Description, Pricing model, Tags, Version
+
+Demo preview
+
+- Buyers can purchase with:
+
+- Tokens or subscription
+
+Marketplace transaction logging
+
+- Tokens & Monetization Module:
+
+- Admin can define plans (e.g., 500 tokens = ₹499)
+
+- Creators can set token price for their agents
+
+- Revenue split (e.g., 80/20 between Creator and Platform)
+
+- Wallet ledger for all transactions
+
+Template Library:
+
+- Users can start from:
+
+- Pre-built agent templates (e.g., lead gen, support bot)
+
+- Assistant personas (e.g., AI tutor, AI sales rep)
+
+- Clone and customize
+
+Deployment Channels:
+
+- Integrate deployment via:
+
+- Web iframe
+
+- API key (for external apps)
+
+- WhatsApp using WhatsApp Business API (integrated in later phase)
+
+📊 Admin Panel:
+- Manage Users & Workspaces
+
+- Approve/reject published agents/assistants
+
+View earnings and revenue splits
+
+-Analytics: Usage per agent/assistant, Revenue, Tokens sold
+
+💾 Tech Stack Recommendation:
+Backend: Node.js + PostgreSQL + MongoDB
+
+Frontend: React + Tailwind
+
+LLM Support: OpenAI, Local LLM (optional)
+
+Workflow Builder: Flowise or Langflow (custom UI layer on top if needed)
+
+Authentication: Auth.js or Firebase Auth
+
+Payment Gateway: Stripe / Razorpay (based on region)
+
+🎯 Future Enhancements (Phase 2):
+Analytics dashboard for Creators
+
+AI Co-pilot that helps users build agents/assistants using natural language
+
+Agent/Assistant Rating & Reviews
+
+Integrate webhook and external data fetch triggers
+
+Build for Voice Interfaces and RAG-based assistant building
