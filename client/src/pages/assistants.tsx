@@ -200,6 +200,19 @@ export default function Assistants() {
                             {assistant.status === 'published' ? 'Make Private' : 'Publish'}
                           </DropdownMenuItem>
                           <DropdownMenuItem>
+                            <PublishDialog 
+                              itemId={assistant.id}
+                              itemType="assistant"
+                              itemName={assistant.name}
+                              trigger={
+                                <span className="flex items-center w-full">
+                                  <Store className="h-4 w-4 mr-2" />
+                                  Sell on Marketplace
+                                </span>
+                              }
+                            />
+                          </DropdownMenuItem>
+                          <DropdownMenuItem>
                             <Settings className="h-4 w-4 mr-2" />
                             Deploy
                           </DropdownMenuItem>

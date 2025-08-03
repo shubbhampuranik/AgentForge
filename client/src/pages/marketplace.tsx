@@ -23,7 +23,16 @@ export default function Marketplace() {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
   const { data: items, isLoading, error } = useQuery({
-    queryKey: ['/api/marketplace', { search: searchQuery, type: typeFilter === 'all' ? undefined : typeFilter }],
+    queryKey: ['/api/marketplace'],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (searchQuery) params.append('search', searchQuery);
+      if (typeFilter !== 'all') params.append('type', typeFilter);
+      if (categoryFilter !== 'all') params.append('category', categoryFilter);
+      
+      const response = await apiRequest("GET", `/api/marketplace?${params.toString()}`);
+      return response.json();
+    },
   });
 
   const purchaseMutation = useMutation({

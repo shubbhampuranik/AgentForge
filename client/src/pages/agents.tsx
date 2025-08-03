@@ -192,6 +192,19 @@ export default function Agents() {
                             {agent.status === 'published' ? 'Make Private' : 'Publish'}
                           </DropdownMenuItem>
                           <DropdownMenuItem>
+                            <PublishDialog 
+                              itemId={agent.id}
+                              itemType="agent"
+                              itemName={agent.name}
+                              trigger={
+                                <span className="flex items-center w-full">
+                                  <Store className="h-4 w-4 mr-2" />
+                                  Sell on Marketplace
+                                </span>
+                              }
+                            />
+                          </DropdownMenuItem>
+                          <DropdownMenuItem>
                             <Settings className="h-4 w-4 mr-2" />
                             Deploy
                           </DropdownMenuItem>

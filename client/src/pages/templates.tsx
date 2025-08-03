@@ -23,7 +23,14 @@ export default function Templates() {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
   const { data: templates, isLoading, error } = useQuery({
-    queryKey: ['/api/templates', categoryFilter === 'all' ? undefined : categoryFilter],
+    queryKey: ['/api/templates'],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (categoryFilter !== 'all') params.append('category', categoryFilter);
+      
+      const response = await apiRequest("GET", `/api/templates?${params.toString()}`);
+      return response.json();
+    },
   });
 
   const useTemplateMutation = useMutation({

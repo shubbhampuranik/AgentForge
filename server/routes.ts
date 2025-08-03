@@ -247,25 +247,111 @@ export async function registerRoutes(app: Express): Promise<Server> {
         type: req.query.type as string,
         search: req.query.search as string,
       };
+      console.log('Marketplace filters:', filters);
       const items = await storage.getMarketplaceItems(filters);
+      console.log('Marketplace items:', items);
       res.json(items);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to fetch marketplace items" });
+    } catch (error: any) {
+      console.error('Marketplace fetch error:', error);
+      res.status(500).json({ message: "Failed to fetch marketplace items", error: error.message });
     }
   });
 
   app.post('/api/marketplace', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      console.log('Creating marketplace item:', req.body, 'for user:', userId);
+      
       const validatedData = insertMarketplaceItemSchema.parse({
         ...req.body,
         creatorId: userId,
       });
       
       const item = await storage.createMarketplaceItem(validatedData);
+      console.log('Marketplace item created:', item);
       res.json(item);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to create marketplace item" });
+    } catch (error: any) {
+      console.error('Marketplace creation error:', error);
+      res.status(500).json({ message: "Failed to create marketplace item", error: error.message });
+    }
+  });
+
+  // Route for creators to list their own marketplace items
+  app.get('/api/marketplace/my-listings', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const items = await storage.getUserMarketplaceItems(userId);
+      res.json(items);
+    } catch (error: any) {
+      console.error('User marketplace items fetch error:', error);
+      res.status(500).json({ message: "Failed to fetch your marketplace items", error: error.message });
+    }
+  });
+
+  // Route to publish an agent/assistant to marketplace
+  app.post('/api/agents/:id/publish', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const agentId = req.params.id;
+      const { price, tokenCost, description } = req.body;
+      
+      const agent = await storage.getAgent(agentId);
+      if (!agent || agent.creatorId !== userId) {
+        return res.status(404).json({ message: "Agent not found or not owned by user" });
+      }
+
+      // Create marketplace listing
+      const marketplaceItem = await storage.createMarketplaceItem({
+        itemType: "agent",
+        itemId: agentId,
+        name: agent.name,
+        description: description || agent.description,
+        price: price.toString(),
+        tokenCost: tokenCost || 0,
+        creatorId: userId,
+        tags: agent.tags,
+      });
+
+      // Update agent status to published
+      await storage.updateAgent(agentId, { status: "published" });
+
+      res.json(marketplaceItem);
+    } catch (error: any) {
+      console.error('Agent publish error:', error);
+      res.status(500).json({ message: "Failed to publish agent", error: error.message });
+    }
+  });
+
+  app.post('/api/assistants/:id/publish', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const assistantId = req.params.id;
+      const { price, tokenCost, description } = req.body;
+      
+      const assistant = await storage.getAssistant(assistantId);
+      if (!assistant || assistant.creatorId !== userId) {
+        return res.status(404).json({ message: "Assistant not found or not owned by user" });
+      }
+
+      // Create marketplace listing
+      const marketplaceItem = await storage.createMarketplaceItem({
+        itemType: "assistant",
+        itemId: assistantId,
+        name: assistant.name,
+        description: description || assistant.description,
+        price: price.toString(),
+        tokenCost: tokenCost || 0,
+        creatorId: userId,
+        tags: assistant.tags,
+      });
+
+      // Update assistant status to published
+      await storage.updateAssistant(assistantId, { status: "published" });
+
+      res.json(marketplaceItem);
+    } catch (error: any) {
+      console.error('Assistant publish error:', error);
+      res.status(500).json({ message: "Failed to publish assistant", error: error.message });
     }
   });
 
@@ -338,8 +424,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const category = req.query.category as string;
       const templates = await storage.getTemplates(category);
       res.json(templates);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to fetch templates" });
+    } catch (error: any) {
+      console.error('Template fetch error:', error);
+      res.status(500).json({ message: "Failed to fetch templates", error: error.message });
+    }
+  });
+
+  app.get('/api/templates/', async (req, res) => {
+    try {
+      const category = req.query.category as string;
+      const templates = await storage.getTemplates(category);
+      res.json(templates);
+    } catch (error: any) {
+      console.error('Template fetch error:', error);
+      res.status(500).json({ message: "Failed to fetch templates", error: error.message });
+    }
+  });
+
+  app.post('/api/templates/:id/use', isAuthenticated, async (req: any, res) => {
+    try {
+      const templateId = req.params.id;
+      await storage.updateTemplateUsageCount(templateId);
+      const template = await storage.getTemplate(templateId);
+      res.json({ success: true, template });
+    } catch (error: any) {
+      console.error('Template use error:', error);
+      res.status(500).json({ message: "Failed to use template", error: error.message });
     }
   });
 
